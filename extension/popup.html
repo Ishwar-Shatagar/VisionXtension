@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>VisionXtension</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">
+      <span class="logo-mark">V</span>
+      <span>VisionXtension</span>
+    </div>
+    <span id="backend-badge" class="badge badge-offline">Backend Off</span>
+  </div>
+
+  <div class="status-card">
+    <div class="status-indicator">
+      <span id="status-dot" class="dot dot-off"></span>
+      <span id="status-text">Monitoring OFF</span>
+    </div>
+    <button id="toggle-monitoring-btn" class="btn-primary btn-start">START MONITORING</button>
+  </div>
+
+  <div class="toggles-section">
+    <div class="toggle-row">
+      <span class="toggle-label">Visual AI Context</span>
+      <label class="switch">
+        <input type="checkbox" id="visual-ai-toggle">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <span class="toggle-label">Privacy Guard Mode</span>
+      <label class="switch">
+        <input type="checkbox" id="privacy-mode-toggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="metrics-card">
+    <span class="metric-title">Today's Activity</span>
+    <span id="today-time-val" class="metric-value">0h 0m</span>
+  </div>
+
+  <button id="open-dashboard-btn" class="btn-secondary">OPEN DASHBOARD</button>
+
+  <script src="popup.js"></script>
+</body>
+</html>
