@@ -1,5 +1,5 @@
 import base64
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from backend.app.models.models import ActivityEvent, AIAnalysis, ActivityCategory
@@ -21,7 +21,7 @@ class ActivityService:
 
         # 3. Create ActivityEvent ORM record
         activity = ActivityEvent(
-            timestamp=payload.timestamp or datetime.utcnow(),
+            timestamp=payload.timestamp or datetime.now(timezone.utc).replace(tzinfo=None),
             domain=payload.domain,
             url=clean_url if not privacy_flagged else "https://[PRIVACY_FILTERED]",
             title=payload.title if not privacy_flagged else "[PRIVACY FILTERED SITE]",

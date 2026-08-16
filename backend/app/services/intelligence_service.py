@@ -10,7 +10,7 @@ class IntelligenceService:
 
     def update_browser_state(self, db: Session, payload: BrowserStateCreate) -> LiveBrowserState:
         state = db.query(LiveBrowserState).first()
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
 
         if not state:
             state = LiveBrowserState(
@@ -46,7 +46,7 @@ class IntelligenceService:
 
     def get_browser_state(self, db: Session) -> BrowserStateResponse:
         state = db.query(LiveBrowserState).first()
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
 
         if not state:
             return BrowserStateResponse(
@@ -111,7 +111,7 @@ class IntelligenceService:
                 domain_groups[d] = []
             domain_groups[d].append(act)
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         results = []
 
         for domain, events in domain_groups.items():

@@ -418,14 +418,11 @@ def render_theme_controls():
                         )
                 elif action == "clear_cache":
                     if st.button(label, key=key, use_container_width=True):
-                        if hasattr(st, 'confirm') and st.confirm("Are you sure you want to clear temporary cache? This will not delete historical activity."):
-                            if hasattr(st, "cache_data"):
-                                st.cache_data.clear()
-                            if hasattr(st, "cache_resource"):
-                                st.cache_resource.clear()
-                            st.success("Temporary cache cleared.")
-                        else:
-                            st.info("Clear cache cancelled.")
+                        if hasattr(st, "cache_data"):
+                            st.cache_data.clear()
+                        if hasattr(st, "cache_resource"):
+                            st.cache_resource.clear()
+                        st.success("Temporary cache cleared.")
                 elif action == "auto_run":
                     # Use a checkbox to reflect/persist auto_run
                     current = st.session_state.get("auto_run", False)
@@ -719,7 +716,7 @@ def render_realtime_panel():
                 tabs_df["Status"] = tabs_df["active"].apply(lambda a: "🟢 Active Tab" if a else "⚪ Background Tab")
             st.dataframe(
                 tabs_df[["Status", "title", "domain", "url"]],
-                width="stretch"
+                use_container_width=True
             )
     else:
         with st.expander("📌 Active Page Details & Open Domains", expanded=False):
@@ -842,12 +839,12 @@ def render_overview_and_feed():
         cat_dist = stats.get("category_distribution", {})
         if cat_dist:
             fig1 = render_category_donut(cat_dist)
-            st.plotly_chart(fig1, width="stretch")
+            st.plotly_chart(fig1, use_container_width=True)
 
         activities = api_client.get_activities(limit=50)
         if activities:
             fig_timeline = render_activity_timeline(activities)
-            st.plotly_chart(fig_timeline, width="stretch")
+            st.plotly_chart(fig_timeline, use_container_width=True)
 
     with col_feed:
         st.subheader("Live Activity Feed")
@@ -918,7 +915,7 @@ def render_tab_intelligence():
                 "domain", "category", "times_opened", "total_duration_formatted",
                 "session_count", "avg_session_duration_formatted", "last_active_ago", "is_currently_open"
             ]],
-            width="stretch"
+            use_container_width=True
         )
 
 
@@ -929,7 +926,7 @@ def render_activity():
     activities = api_client.get_activities(limit=200, category=category_filter)
     if activities:
         df = pd.DataFrame(activities)
-        st.dataframe(df[["id", "timestamp", "domain", "title", "category", "duration_seconds", "ai_summary"]], width="stretch")
+        st.dataframe(df[["id", "timestamp", "domain", "title", "category", "duration_seconds", "ai_summary"]], use_container_width=True)
     else:
         st.info("No activity recorded yet.")
 
@@ -961,10 +958,10 @@ def render_analytics():
     c1, c2 = st.columns(2)
     with c1:
         fig_donut = render_category_donut(cat_dist)
-        st.plotly_chart(fig_donut, width="stretch")
+        st.plotly_chart(fig_donut, use_container_width=True)
     with c2:
         fig_bar = render_category_bar(cat_dist)
-        st.plotly_chart(fig_bar, width="stretch")
+        st.plotly_chart(fig_bar, use_container_width=True)
 
     st.markdown("---")
     st.subheader("Productivity Score Breakdown")
@@ -981,7 +978,7 @@ def render_analytics():
     category_comp = weekly.get("category_comparison", {})
     if category_comp:
         w_df = pd.DataFrame.from_dict(category_comp, orient="index")
-        st.dataframe(w_df, width="stretch")
+        st.dataframe(w_df, use_container_width=True)
 
 
 def render_insights():

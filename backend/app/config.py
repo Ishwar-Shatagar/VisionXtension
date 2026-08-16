@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     EXCLUDED_DOMAINS_DEFAULT: List[str] = [
         "bank.com", "paypal.com", "accounts.google.com", 
         "login.live.com", "chase.com", "wellsfargo.com",
-        "chase.com", "citibank.com", "capitalone.com", "stripe.com"
+        "citibank.com", "capitalone.com", "stripe.com"
     ]
 
     model_config = SettingsConfigDict(

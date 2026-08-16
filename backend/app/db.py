@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text, inspect
 from sqlalchemy.orm import sessionmaker, declarative_base
 from backend.app.config import settings
 
@@ -32,20 +32,26 @@ def init_db():
     Base.metadata.create_all(bind=engine)
 
     if settings.DATABASE_URL.startswith("sqlite"):
+        # Use SQLAlchemy inspector (compatible with v2.x) to read existing columns
+        insp = inspect(engine)
         try:
-            with engine.begin() as conn:
-                existing_cols = conn.execute(
-                    "PRAGMA table_info(live_browser_state)"
-                ).fetchall()
-                existing_names = {col[1] for col in existing_cols}
-
-                if "open_tabs_detail_json" not in existing_names:
-                    conn.execute(
-                        "ALTER TABLE live_browser_state ADD COLUMN open_tabs_detail_json TEXT DEFAULT '[]'"
-                    )
-                if "currently_open_domains" not in existing_names:
-                    conn.execute(
-                        "ALTER TABLE live_browser_state ADD COLUMN currently_open_domains TEXT DEFAULT '[]'"
-                    )
+            existing_cols = {col["name"] for col in insp.get_columns("live_browser_state")}
         except Exception:
-            pass
+            existing_cols = set()
+
+        migrations = []
+        if "open_tabs_detail_json" not in existing_cols:
+            migrations.append(
+                text("ALTER TABLE live_browser_state ADD COLUMN open_tabs_detail_json TEXT DEFAULT '[]'")
+            )
+        if "currently_open_domains" not in existing_cols:
+            migrations.append(
+                text("ALTER TABLE live_browser_state ADD COLUMN currently_open_domains TEXT DEFAULT '[]'")
+            )
+
+        for stmt in migrations:
+            try:
+                with engine.begin() as conn:
+                    conn.execute(stmt)
+            except Exception:
+                pass

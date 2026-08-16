@@ -1,5 +1,5 @@
 import enum
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import (
     Column, Integer, String, Text, Float, Boolean, DateTime, Enum, ForeignKey
 )
@@ -27,7 +27,7 @@ class User(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String, unique=True, index=True, default="default_user")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
     activities = relationship("ActivityEvent", back_populates="user")
     sessions = relationship("BrowserSession", back_populates="user")
@@ -39,7 +39,7 @@ class ActivityEvent(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
     domain = Column(String, index=True)
     url = Column(Text, nullable=True)
     title = Column(String, nullable=True)
@@ -51,7 +51,7 @@ class ActivityEvent(Base):
     ai_confidence = Column(Float, default=0.0)
     ocr_text = Column(Text, nullable=True)
     privacy_flagged = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
     user = relationship("User", back_populates="activities")
     session = relationship("BrowserSession", back_populates="activities")
@@ -63,13 +63,13 @@ class BrowserSession(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    start_time = Column(DateTime, default=datetime.utcnow, index=True)
+    start_time = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
     end_time = Column(DateTime, nullable=True)
     duration_seconds = Column(Integer, default=0)
     primary_category = Column(Enum(ActivityCategory), default=ActivityCategory.UNKNOWN)
     session_type = Column(String, default="General Session")
     summary = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
     user = relationship("User", back_populates="sessions")
     activities = relationship("ActivityEvent", back_populates="session")
@@ -86,7 +86,7 @@ class AIAnalysis(Base):
     summary = Column(Text, nullable=True)
     confidence = Column(Float, default=0.0)
     model = Column(String, default="mock-v1")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
     activity = relationship("ActivityEvent", back_populates="ai_analysis")
 
@@ -104,7 +104,7 @@ class PrivacySettings(Base):
     store_screenshots = Column(Boolean, default=False)
     data_retention_days = Column(Integer, default=30)
     excluded_domains = Column(Text, default="[]")  # JSON string array
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
     user = relationship("User", back_populates="privacy_settings")
 
@@ -117,7 +117,7 @@ class Alert(Base):
     severity = Column(String, default="INFO")  # INFO, WARNING, CRITICAL
     message = Column(Text)
     is_read = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
 
 class DailyStatistics(Base):
@@ -131,7 +131,7 @@ class DailyStatistics(Base):
     top_domain = Column(String, nullable=True)
     productivity_score = Column(Integer, default=50)
     ai_summary = Column(Text, nullable=True)
-    updated_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
 
 class LiveBrowserState(Base):
@@ -144,8 +144,8 @@ class LiveBrowserState(Base):
     active_tab_domain = Column(String, nullable=True)
     active_tab_title = Column(String, nullable=True)
     active_tab_url = Column(Text, nullable=True)
-    active_tab_start_time = Column(DateTime, default=datetime.utcnow)
-    last_activity_timestamp = Column(DateTime, default=datetime.utcnow)
+    active_tab_start_time = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    last_activity_timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
     currently_open_domains = Column(Text, default="[]")  # JSON string array of domains
     open_tabs_detail_json = Column(Text, default="[]")   # JSON string array of detailed open tabs dicts
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None))

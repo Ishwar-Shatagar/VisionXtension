@@ -1,5 +1,11 @@
 const API_BASE_URL = "http://127.0.0.1:8000/api/v1";
 
+// Backend connectivity tracking
+let backendOnline = false;
+let healthCheckFailCount = 0;
+const MAX_HEALTH_CHECK_INTERVAL_MS = 60000; // cap backoff at 60s
+let healthCheckTimerId = null;
+
 // Initial state setup
 chrome.runtime.onInstalled.addListener(() => {
   chrome.storage.local.set({
@@ -17,23 +23,46 @@ chrome.runtime.onStartup.addListener(() => {
   checkBackendHealth();
 });
 
-// Check backend status
+// Check backend status with exponential backoff to avoid console spam
 async function checkBackendHealth() {
   try {
     const response = await fetch("http://127.0.0.1:8000/health");
     if (response.ok) {
+      if (!backendOnline) {
+        console.log("[VisionXtention] Backend reachable");
+      }
+      backendOnline = true;
+      healthCheckFailCount = 0;
       chrome.storage.local.set({ backend_status: "connected" });
-      console.log("[VisionXtention] Backend reachable");
-      // Try to flush any queued/pending activities when backend is reachable
       flushPendingActivities();
     } else {
+      backendOnline = false;
       chrome.storage.local.set({ backend_status: "offline" });
-      console.warn("[VisionXtention] Backend returned non-OK status");
+      if (healthCheckFailCount === 0) {
+        console.warn("[VisionXtention] Backend returned non-OK status");
+      }
+      healthCheckFailCount++;
     }
   } catch (err) {
+    backendOnline = false;
     chrome.storage.local.set({ backend_status: "offline" });
-    console.warn("[VisionXtention] Backend health check failed:", err);
+    if (healthCheckFailCount === 0) {
+      // Only log the first failure so the console stays clean
+      console.warn("[VisionXtention] Backend offline (will retry silently):", err.message);
+    } else {
+      console.debug("[VisionXtention] Backend still offline (attempt", healthCheckFailCount + 1, ")");
+    }
+    healthCheckFailCount++;
   }
+
+  // Schedule next health check with exponential backoff (base 10s, max 60s)
+  scheduleNextHealthCheck();
+}
+
+function scheduleNextHealthCheck() {
+  if (healthCheckTimerId) clearTimeout(healthCheckTimerId);
+  const backoffMs = Math.min(10000 * Math.pow(2, Math.min(healthCheckFailCount, 3)), MAX_HEALTH_CHECK_INTERVAL_MS);
+  healthCheckTimerId = setTimeout(checkBackendHealth, backoffMs);
 }
 
 let activeTabInterval = null;
@@ -85,15 +114,13 @@ async function flushPendingActivities() {
   }
 }
 
-// Periodically attempt to flush queued events every 10s
-setInterval(() => {
-  checkBackendHealth();
-  flushPendingActivities();
-}, 10000);
+// Kick off the first health check; subsequent ones are scheduled by scheduleNextHealthCheck()
+checkBackendHealth();
 
 async function syncBrowserState() {
   const { monitoring_active } = await chrome.storage.local.get("monitoring_active");
-  if (!monitoring_active) return;
+  // Skip silently when monitoring is off OR backend is known offline
+  if (!monitoring_active || !backendOnline) return;
 
   try {
     const tabs = await chrome.tabs.query({});
@@ -151,7 +178,11 @@ async function syncBrowserState() {
       body: JSON.stringify(payload)
     });
   } catch (err) {
-    console.error("Browser state sync error:", err);
+    // Demote to debug — backend going offline mid-request is expected
+    backendOnline = false;
+    chrome.storage.local.set({ backend_status: "offline" });
+    console.debug("[VisionXtention] Browser state sync skipped (backend offline):", err.message);
+    scheduleNextHealthCheck();
   }
 }
 
